@@ -57,6 +57,8 @@ export const fiTranslations = {
   getDirections: 'Reittiohjeet',
   onlineMeetingSection: 'Verkkokokous',
   joinMeeting: 'Liity kokoukseen',
+  copyLink: 'Kopioi linkki',
+  linkCopied: 'Kopioitu',
   meetingFormats: 'Kokousmuodot',
   meetingInformation: 'Kokoustiedot',
   notes: 'Lisätiedot',

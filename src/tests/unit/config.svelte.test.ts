@@ -266,6 +266,28 @@ describe('initConfig', () => {
       expect(config.hideHeader).toBe(true);
     });
 
+    test('showVirtualLink defaults to false', () => {
+      initConfig(makeElement());
+      expect(config.showVirtualLink).toBe(false);
+    });
+
+    test('data-show-virtual-link="true" sets showVirtualLink', () => {
+      initConfig(makeElement({ 'data-show-virtual-link': 'true' }));
+      expect(config.showVirtualLink).toBe(true);
+    });
+
+    test('CrumbWidgetConfig.showVirtualLink sets showVirtualLink', () => {
+      window.CrumbWidgetConfig = { showVirtualLink: true };
+      initConfig(makeElement());
+      expect(config.showVirtualLink).toBe(true);
+    });
+
+    test('data-show-virtual-link overrides CrumbWidgetConfig.showVirtualLink', () => {
+      window.CrumbWidgetConfig = { showVirtualLink: true };
+      initConfig(makeElement({ 'data-show-virtual-link': 'false' }));
+      expect(config.showVirtualLink).toBe(false);
+    });
+
     test('data-dark-mode="auto" sets darkMode', () => {
       initConfig(makeElement({ 'data-dark-mode': 'auto' }));
       expect(config.darkMode).toBe('auto');

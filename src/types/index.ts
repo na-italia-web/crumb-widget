@@ -74,6 +74,8 @@ export interface AppConfig {
   hideHeader?: boolean;
   /** Show a comma-separated list of format codes (`key_string`) beneath each meeting name in the list/cards. */
   showFormats: boolean;
+  /** Show the virtual meeting link as selectable text with a copy button on the detail page. */
+  showVirtualLink: boolean;
   /**
    * Format key strings (e.g. `['M', 'W']`) to highlight inline next to each meeting name.
    * Matching formats render their localized `name_string` as a muted suffix. Empty means none.
@@ -267,6 +269,13 @@ export interface CrumbWidgetConfig {
    * meeting name in the list/cards view. Defaults to `false`.
    */
   showFormats?: boolean;
+  /**
+   * Show the online meeting's link as plain, selectable text under the join button on the
+   * detail page, with a "Copy link" button, so visitors can copy it and pass it on.
+   * Equivalent to the `data-show-virtual-link` attribute (the attribute takes precedence).
+   * Defaults to `false`.
+   */
+  showVirtualLink?: boolean;
   /** Format key strings (e.g. ['O', 'BT']) to lock the widget to. Filtered client-side after fetch. */
   formats?: string[];
   /**

@@ -57,6 +57,8 @@ export const deTranslations = {
   getDirections: 'Route berechnen',
   onlineMeetingSection: 'Online-Treffen',
   joinMeeting: 'Am Treffen teilnehmen',
+  copyLink: 'Link kopieren',
+  linkCopied: 'Kopiert',
   meetingFormats: 'Treffenformate',
   meetingInformation: 'Informationen zum Treffen',
   notes: 'Notizen',

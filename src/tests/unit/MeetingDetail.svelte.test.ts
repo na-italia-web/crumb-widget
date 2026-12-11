@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { render, screen, waitFor } from '@testing-library/svelte';
+import { render, screen, waitFor, fireEvent } from '@testing-library/svelte';
 import MeetingDetail from '@components/MeetingDetail.svelte';
 import type { ProcessedMeeting, Format } from '@/types/index';
 import { config } from '@stores/config.svelte';
@@ -101,6 +101,7 @@ function makeMeeting(overrides: Partial<ProcessedMeeting> = {}): ProcessedMeetin
 beforeEach(() => {
   config.containerId = 'crumb-widget';
   config.updateUrl = undefined;
+  config.showVirtualLink = false;
   config.serverUrl = 'https://bmlt.example.org/main_server/';
   vi.mocked(getServiceBodyUpdateUrl).mockReset().mockResolvedValue('');
 });
@@ -273,6 +274,56 @@ describe('MeetingDetail — optional sections', () => {
   test('hides contact when no email', () => {
     render(MeetingDetail, { props: { meeting: makeMeeting({ email_contact: undefined }) } });
     expect(screen.queryByText('Contact')).not.toBeInTheDocument();
+  });
+});
+
+describe('MeetingDetail — showVirtualLink', () => {
+  const virtual = () => makeMeeting({ venue_type: 2, isVirtual: true, isInPerson: false, virtual_meeting_link: 'https://zoom.us/j/123456789' });
+
+  test('hides the plain link and the copy button by default', () => {
+    render(MeetingDetail, { props: { meeting: virtual() } });
+    expect(screen.getByRole('link', { name: 'Zoom' })).toBeInTheDocument();
+    expect(screen.queryByText('https://zoom.us/j/123456789')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy link' })).not.toBeInTheDocument();
+  });
+
+  test('shows the link as text with a copy button when enabled', () => {
+    config.showVirtualLink = true;
+    render(MeetingDetail, { props: { meeting: virtual() } });
+    expect(screen.getByText('https://zoom.us/j/123456789')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
+  });
+
+  test('shows the normalized link', () => {
+    config.showVirtualLink = true;
+    render(MeetingDetail, { props: { meeting: makeMeeting({ venue_type: 2, isVirtual: true, isInPerson: false, virtual_meeting_link: 'zoom.us/j/123456789' }) } });
+    expect(screen.getByText('https://zoom.us/j/123456789')).toBeInTheDocument();
+  });
+
+  test('copies the link and confirms', async () => {
+    config.showVirtualLink = true;
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    render(MeetingDetail, { props: { meeting: virtual() } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    expect(writeText).toHaveBeenCalledWith('https://zoom.us/j/123456789');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument());
+  });
+
+  test('selects the link text when the clipboard is unavailable', async () => {
+    config.showVirtualLink = true;
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) }, configurable: true });
+    render(MeetingDetail, { props: { meeting: virtual() } });
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    await waitFor(() => expect(window.getSelection()?.toString()).toBe('https://zoom.us/j/123456789'));
+    expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copied' })).not.toBeInTheDocument();
+  });
+
+  test('shows nothing extra for a meeting with no link', () => {
+    config.showVirtualLink = true;
+    render(MeetingDetail, { props: { meeting: makeMeeting({ venue_type: 2, isVirtual: true, isInPerson: false, virtual_meeting_additional_info: 'Passcode: 1234' }) } });
+    expect(screen.queryByRole('button', { name: 'Copy link' })).not.toBeInTheDocument();
   });
 });
 

@@ -57,6 +57,8 @@ export const enTranslations = {
   getDirections: 'Get Directions',
   onlineMeetingSection: 'Online Meeting',
   joinMeeting: 'Join Meeting',
+  copyLink: 'Copy link',
+  linkCopied: 'Copied',
   meetingFormats: 'Meeting Formats',
   meetingInformation: 'Meeting Information',
   notes: 'Notes',

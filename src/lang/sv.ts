@@ -57,6 +57,8 @@ export const svTranslations = {
   getDirections: 'Vägbeskrivning',
   onlineMeetingSection: 'Online-möte',
   joinMeeting: 'Gå med i mötet',
+  copyLink: 'Kopiera länk',
+  linkCopied: 'Kopierat',
   meetingFormats: 'Mötesformat',
   meetingInformation: 'Mötesinformation',
   notes: 'Anteckningar',

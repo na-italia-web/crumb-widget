@@ -47,6 +47,29 @@
 
   const showMap = $derived(meeting.isInPerson && !!meeting.latitude && !!meeting.longitude);
 
+  // showVirtualLink: "Copy link" feedback. If the clipboard is unavailable (insecure
+  // context, permission denied), select the link text instead so it can be copied by hand.
+  let linkEl = $state<HTMLElement>();
+  let linkCopied = $state(false);
+  let linkCopiedTimer: ReturnType<typeof setTimeout> | undefined;
+  async function copyLink(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      if (linkEl) {
+        const range = document.createRange();
+        range.selectNodeContents(linkEl);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+      return;
+    }
+    linkCopied = true;
+    clearTimeout(linkCopiedTimer);
+    linkCopiedTimer = setTimeout(() => (linkCopied = false), 2000);
+  }
+
   // Explicit updateUrl template, if configured.
   const updateLink = $derived.by(() => {
     if (!config.updateUrl) return null;
@@ -108,6 +131,7 @@
   });
 
   onDestroy(() => {
+    clearTimeout(linkCopiedTimer);
     destroyResizeObserver?.();
     bodyObserver?.disconnect();
     darkMq?.removeEventListener('change', updateTiles);
@@ -254,6 +278,14 @@
                   <Icon name="video" class="h-4 w-4" />
                   {getConferenceProvider(safeLink) ?? $t.joinMeeting}
                 </a>
+                {#if config.showVirtualLink}
+                  <div class="mt-2 flex items-start gap-3">
+                    <p bind:this={linkEl} class="min-w-0 flex-1 text-sm break-all text-gray-600 select-all">{safeLink}</p>
+                    <button type="button" onclick={() => copyLink(safeLink)} class="bmlt-link shrink-0 text-sm text-blue-600 hover:text-blue-800" aria-live="polite">
+                      {linkCopied ? $t.linkCopied : $t.copyLink}
+                    </button>
+                  </div>
+                {/if}
               {/if}
             {/if}
             {#if meeting.virtual_meeting_additional_info}

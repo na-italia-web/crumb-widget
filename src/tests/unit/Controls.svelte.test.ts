@@ -54,6 +54,7 @@ const baseConfig: AppConfig = {
   distanceUnit: 'mi',
   height: 600,
   showFormats: false,
+  showVirtualLink: false,
   inlineFormats: [],
   virtual: false
 };

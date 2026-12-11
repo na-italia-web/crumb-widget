@@ -51,6 +51,13 @@ describe('mountCrumbWidget', () => {
     expect(config.hideHeader).toBe(true);
   });
 
+  test('showVirtualLink flows through and defaults to false', () => {
+    mountCrumbWidget(el, { serverUrl: 'https://bmlt.example.org/main_server/' });
+    expect(config.showVirtualLink).toBe(false);
+    mountCrumbWidget(el, { serverUrl: 'https://bmlt.example.org/main_server/', showVirtualLink: true });
+    expect(config.showVirtualLink).toBe(true);
+  });
+
   test('defaultDay flows through', () => {
     mountCrumbWidget(el, { serverUrl: 'https://bmlt.example.org/main_server/', defaultDay: 'today' });
     expect(config.defaultDay).toBe('today');
