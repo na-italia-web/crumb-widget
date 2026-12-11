@@ -60,7 +60,12 @@ const MEETING_DATA_FIELDS = [
   'location_info',
   'comments',
   'email_contact'
-].join(',');
+];
+
+// contact_email_1 is requested only when the embedder opts in with showContactEmail.
+function meetingDataFields(): string {
+  return (config.showContactEmail ? [...MEETING_DATA_FIELDS, 'contact_email_1'] : MEETING_DATA_FIELDS).join(',');
+}
 
 type SearchParams = Parameters<BmltClient['searchMeetingsWithFormats']>[0];
 
@@ -310,7 +315,7 @@ async function load(serverUrl: string, params: SearchParams, opts: { byId?: bool
       formatsResp = resp.formats;
     } else {
       const withFormatLock = !opts.byId && config.formatIds.length > 0 ? { ...params, formats: config.formatIds } : params;
-      const baseParams = { ...withFormatLock, page_size: PAGE_SIZE, data_field_key: MEETING_DATA_FIELDS };
+      const baseParams = { ...withFormatLock, page_size: PAGE_SIZE, data_field_key: meetingDataFields() };
       ({ meetings: meetingsResp, formats: formatsResp } = await client.searchMeetingsWithFormats(langEnum ? { ...baseParams, lang_enum: langEnum } : baseParams));
 
       // If the server has no translations for the requested language it returns

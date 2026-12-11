@@ -74,6 +74,8 @@ export interface AppConfig {
   hideHeader?: boolean;
   /** Show a comma-separated list of format codes (`key_string`) beneath each meeting name in the list/cards. */
   showFormats: boolean;
+  /** Show `contact_email_1` on the detail page when `email_contact` is empty. */
+  showContactEmail: boolean;
   /**
    * Format key strings (e.g. `['M', 'W']`) to highlight inline next to each meeting name.
    * Matching formats render their localized `name_string` as a muted suffix. Empty means none.
@@ -267,6 +269,14 @@ export interface CrumbWidgetConfig {
    * meeting name in the list/cards view. Defaults to `false`.
    */
   showFormats?: boolean;
+  /**
+   * Show the meeting's public contact email (`contact_email_1`) on the detail page when
+   * `email_contact` is empty. BMLT returns `email_contact` to logged-in admins only, so
+   * visitors normally see no contact; `contact_email_1` appears only if the server makes it
+   * public. Equivalent to the `data-show-contact-email` attribute (the attribute takes
+   * precedence). Defaults to `false`.
+   */
+  showContactEmail?: boolean;
   /** Format key strings (e.g. ['O', 'BT']) to lock the widget to. Filtered client-side after fetch. */
   formats?: string[];
   /**

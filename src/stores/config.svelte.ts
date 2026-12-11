@@ -41,6 +41,7 @@ export const CONFIG_DEFAULTS = {
   nowOffset: 10,
   hideHeader: false,
   showFormats: false,
+  showContactEmail: false,
   inlineFormats: [] as string[],
   darkMode: false as 'auto' | true | false,
   virtual: false
@@ -156,6 +157,8 @@ export function initConfig(el: HTMLElement): void {
   config.hideHeader = validBoolean('hideHeader', el.getAttribute('data-hide-header') ?? globalCfg.hideHeader, CONFIG_DEFAULTS.hideHeader);
   // data-show-formats overrides CrumbWidgetConfig.showFormats
   config.showFormats = validBoolean('showFormats', el.getAttribute('data-show-formats') ?? globalCfg.showFormats, CONFIG_DEFAULTS.showFormats);
+  // data-show-contact-email overrides CrumbWidgetConfig.showContactEmail
+  config.showContactEmail = validBoolean('showContactEmail', el.getAttribute('data-show-contact-email') ?? globalCfg.showContactEmail, CONFIG_DEFAULTS.showContactEmail);
   // data-inline-formats (comma-separated key strings) overrides CrumbWidgetConfig.inlineFormats
   const inlineFormatsAttr = el.getAttribute('data-inline-formats');
   config.inlineFormats = inlineFormatsAttr != null ? parseFormatKeys(inlineFormatsAttr) : validFormatKeys(globalCfg.inlineFormats, CONFIG_DEFAULTS.inlineFormats, 'inlineFormats');

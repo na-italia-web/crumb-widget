@@ -65,6 +65,7 @@ beforeEach(() => {
   config.formatKeys = [];
   config.query = undefined;
   config.virtual = false;
+  config.showContactEmail = false;
   clearVirtualDayCache();
   setLanguage('en');
 
@@ -322,6 +323,23 @@ describe('getServiceBodyUpdateUrl', () => {
     mockSearch.mockResolvedValue({ meetings: [], formats: [] });
     await loadData('https://example.org/main_server');
     expect(String(mockSearch.mock.calls[0]![0].data_field_key).split(',')).toContain('source_id');
+  });
+
+  test('does not request contact_email_1 by default', async () => {
+    mockSearch.mockResolvedValue({ meetings: [], formats: [] });
+    await loadData('https://example.org/main_server');
+    const fields = String(mockSearch.mock.calls[0]![0].data_field_key).split(',');
+    expect(fields).toContain('email_contact');
+    expect(fields).not.toContain('contact_email_1');
+  });
+
+  test('requests contact_email_1 when showContactEmail is on', async () => {
+    config.showContactEmail = true;
+    mockSearch.mockResolvedValue({ meetings: [], formats: [] });
+    await loadData('https://example.org/main_server');
+    const fields = String(mockSearch.mock.calls[0]![0].data_field_key).split(',');
+    expect(fields).toContain('email_contact');
+    expect(fields).toContain('contact_email_1');
   });
 });
 

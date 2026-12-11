@@ -54,6 +54,7 @@ const baseConfig: AppConfig = {
   distanceUnit: 'mi',
   height: 600,
   showFormats: false,
+  showContactEmail: false,
   inlineFormats: [],
   virtual: false
 };

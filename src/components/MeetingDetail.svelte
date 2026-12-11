@@ -47,6 +47,11 @@
 
   const showMap = $derived(meeting.isInPerson && !!meeting.latitude && !!meeting.longitude);
 
+  // BMLT returns email_contact only to logged-in admins, so visitors get it empty.
+  // With showContactEmail on, fall back to contact_email_1, which the server returns
+  // to everyone unless the field is marked private.
+  const contactEmail = $derived(meeting.email_contact?.trim() || (config.showContactEmail ? meeting.contact_email_1?.trim() : '') || '');
+
   // Explicit updateUrl template, if configured.
   const updateLink = $derived.by(() => {
     if (!config.updateUrl) return null;
@@ -279,11 +284,11 @@
         {/if}
 
         <!-- Contact row -->
-        {#if meeting.email_contact}
+        {#if contactEmail}
           <div class="px-4 py-4">
             <p class="text-sm font-semibold tracking-wide text-gray-500 uppercase">{$t.contact}</p>
-            <a href="mailto:{meeting.email_contact}" class="bmlt-link mt-1 block text-base text-blue-600 hover:text-blue-800">
-              {meeting.email_contact}
+            <a href="mailto:{contactEmail}" class="bmlt-link mt-1 block text-base text-blue-600 hover:text-blue-800">
+              {contactEmail}
             </a>
           </div>
         {/if}

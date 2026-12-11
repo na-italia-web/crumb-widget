@@ -101,6 +101,7 @@ function makeMeeting(overrides: Partial<ProcessedMeeting> = {}): ProcessedMeetin
 beforeEach(() => {
   config.containerId = 'crumb-widget';
   config.updateUrl = undefined;
+  config.showContactEmail = false;
   config.serverUrl = 'https://bmlt.example.org/main_server/';
   vi.mocked(getServiceBodyUpdateUrl).mockReset().mockResolvedValue('');
 });
@@ -272,6 +273,35 @@ describe('MeetingDetail — optional sections', () => {
 
   test('hides contact when no email', () => {
     render(MeetingDetail, { props: { meeting: makeMeeting({ email_contact: undefined }) } });
+    expect(screen.queryByText('Contact')).not.toBeInTheDocument();
+  });
+
+  test('ignores contact_email_1 by default', () => {
+    render(MeetingDetail, { props: { meeting: makeMeeting({ email_contact: '', contact_email_1: 'group@example.org' }) } });
+    expect(screen.queryByText('Contact')).not.toBeInTheDocument();
+    expect(screen.queryByText('group@example.org')).not.toBeInTheDocument();
+  });
+});
+
+describe('MeetingDetail — showContactEmail', () => {
+  beforeEach(() => {
+    config.showContactEmail = true;
+  });
+
+  test('falls back to contact_email_1 when email_contact is empty', () => {
+    render(MeetingDetail, { props: { meeting: makeMeeting({ email_contact: '', contact_email_1: 'group@example.org' }) } });
+    expect(screen.getByText('Contact')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'group@example.org' })).toHaveAttribute('href', 'mailto:group@example.org');
+  });
+
+  test('prefers email_contact over contact_email_1', () => {
+    render(MeetingDetail, { props: { meeting: makeMeeting({ email_contact: 'info@example.org', contact_email_1: 'group@example.org' }) } });
+    expect(screen.getByRole('link', { name: 'info@example.org' })).toHaveAttribute('href', 'mailto:info@example.org');
+    expect(screen.queryByText('group@example.org')).not.toBeInTheDocument();
+  });
+
+  test('hides contact when both emails are blank', () => {
+    render(MeetingDetail, { props: { meeting: makeMeeting({ email_contact: '', contact_email_1: '  ' }) } });
     expect(screen.queryByText('Contact')).not.toBeInTheDocument();
   });
 });

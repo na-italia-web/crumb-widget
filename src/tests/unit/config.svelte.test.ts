@@ -266,6 +266,28 @@ describe('initConfig', () => {
       expect(config.hideHeader).toBe(true);
     });
 
+    test('showContactEmail defaults to false', () => {
+      initConfig(makeElement());
+      expect(config.showContactEmail).toBe(false);
+    });
+
+    test('data-show-contact-email="true" sets showContactEmail', () => {
+      initConfig(makeElement({ 'data-show-contact-email': 'true' }));
+      expect(config.showContactEmail).toBe(true);
+    });
+
+    test('CrumbWidgetConfig.showContactEmail sets showContactEmail', () => {
+      window.CrumbWidgetConfig = { showContactEmail: true };
+      initConfig(makeElement());
+      expect(config.showContactEmail).toBe(true);
+    });
+
+    test('data-show-contact-email overrides CrumbWidgetConfig.showContactEmail', () => {
+      window.CrumbWidgetConfig = { showContactEmail: true };
+      initConfig(makeElement({ 'data-show-contact-email': 'false' }));
+      expect(config.showContactEmail).toBe(false);
+    });
+
     test('data-dark-mode="auto" sets darkMode', () => {
       initConfig(makeElement({ 'data-dark-mode': 'auto' }));
       expect(config.darkMode).toBe('auto');

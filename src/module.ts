@@ -142,6 +142,7 @@ export function mountCrumbWidget(el: HTMLElement, options: MountOptions): void {
   config.nowOffset = validNonNegative('nowOffset', options.nowOffset, CONFIG_DEFAULTS.nowOffset);
   config.hideHeader = validBoolean('hideHeader', options.hideHeader, CONFIG_DEFAULTS.hideHeader);
   config.showFormats = validBoolean('showFormats', options.showFormats, CONFIG_DEFAULTS.showFormats);
+  config.showContactEmail = validBoolean('showContactEmail', options.showContactEmail, CONFIG_DEFAULTS.showContactEmail);
   config.updateUrl = validUpdateUrl(options.updateUrl);
   config.defaultDay = validDefaultDay(options.defaultDay);
   config.addressFormat = validAddressFormat(options.addressFormat);
