@@ -23,6 +23,7 @@
   import { DEFAULT_LOCATION_MARKER, buildMarkerIcon } from '@utils/markers';
   import { observeMapResize, buildDirectionsLinkHtml, escapeHtml, resolveTileConfig, applyTileLayer } from '@utils/mapUtils';
   import { milesToKm } from '@utils/constants';
+  import { formatMeetingId, parseJoinDetails } from '@utils/virtualMeeting';
   import { t } from '@stores/localization';
   import Icon from '@components/Icon.svelte';
 
@@ -46,6 +47,12 @@
   );
 
   const showMap = $derived(meeting.isInPerson && !!meeting.latitude && !!meeting.longitude);
+
+  const safeLink = $derived(meeting.isVirtual && meeting.virtual_meeting_link ? normalizeVirtualLink(meeting.virtual_meeting_link) : undefined);
+
+  // Online-only meetings have no map, so the join button and its details take that column.
+  const joinDetails = $derived(safeLink && !meeting.isInPerson ? parseJoinDetails(safeLink, meeting.virtual_meeting_additional_info) : null);
+  const twoColumns = $derived(showMap || !!joinDetails);
 
   // Explicit updateUrl template, if configured.
   const updateLink = $derived.by(() => {
@@ -107,26 +114,33 @@
     destroyResizeObserver = observeMapResize(mapEl, () => leafletMap?.invalidateSize());
   });
 
-  // Copy-link button next to "Join": lets people pass an online meeting's link on
-  // without opening it. Hidden when the Clipboard API is unavailable (non-secure
-  // contexts, old browsers).
-  const canCopyLink = typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function';
-  let linkCopied = $state(false);
-  let linkCopiedTimer: ReturnType<typeof setTimeout> | undefined;
+  // Copy buttons for an online meeting's link, ID, and passcode: lets people pass them
+  // on, or type them into another device, without opening the meeting. Hidden when the
+  // Clipboard API is unavailable (non-secure contexts, old browsers).
+  type Copyable = 'link' | 'meetingId' | 'passcode';
 
-  async function copyLink(link: string) {
+  const canCopy = typeof navigator !== 'undefined' && typeof navigator.clipboard?.writeText === 'function';
+  let copied = $state<Copyable | null>(null);
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+
+  async function copy(what: Copyable, text: string) {
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(text);
     } catch {
       return;
     }
-    linkCopied = true;
-    clearTimeout(linkCopiedTimer);
-    linkCopiedTimer = setTimeout(() => (linkCopied = false), 2000);
+    copied = what;
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => (copied = null), 2000);
+  }
+
+  function copyButtonLabel(what: Copyable): string {
+    if (what === 'link') return copied === what ? $t.linkCopied : $t.copyLink;
+    return `${copied === what ? $t.copied : $t.copy}: ${$t[what]}`;
   }
 
   onDestroy(() => {
-    clearTimeout(linkCopiedTimer);
+    clearTimeout(copiedTimer);
     destroyResizeObserver?.();
     bodyObserver?.disconnect();
     darkMq?.removeEventListener('change', updateTiles);
@@ -146,6 +160,34 @@
   </a>
 {/snippet}
 
+{#snippet copyButton(what: Copyable, text: string)}
+  {#if canCopy}
+    <button
+      type="button"
+      onclick={() => copy(what, text)}
+      aria-label={copyButtonLabel(what)}
+      title={copyButtonLabel(what)}
+      class="bmlt-btn-secondary flex shrink-0 items-center justify-center rounded-lg border px-3 py-2.5 transition-colors"
+    >
+      <Icon name={copied === what ? 'check' : 'copy'} class="h-5 w-5" />
+    </button>
+  {/if}
+{/snippet}
+
+{#snippet copyStatus()}
+  <span class="sr-only" role="status">{copied ? copyButtonLabel(copied) : ''}</span>
+{/snippet}
+
+{#snippet joinRow(what: Copyable, value: string, text: string)}
+  <li class="flex items-center gap-3 px-4 py-3">
+    <div class="min-w-0 flex-1 md:flex md:items-center">
+      <p class="text-sm text-gray-500 md:w-36 md:shrink-0 md:pe-3">{$t[what]}</p>
+      <p class="min-w-0 {what === 'link' ? 'line-clamp-2 text-base wrap-anywhere text-gray-700' : 'text-xl font-semibold break-words text-gray-900'}"><span dir="ltr">{value}</span></p>
+    </div>
+    {@render copyButton(what, text)}
+  </li>
+{/snippet}
+
 <div class="bmlt-detail flex h-full flex-col">
   <!-- Header -->
   <div class="bmlt-detail-header shrink-0 border-b border-gray-200 bg-white px-4 py-3">
@@ -158,8 +200,36 @@
 
   <!-- Body: two columns -->
   <div class="flex min-h-0 flex-1 flex-col sm:flex-row">
+    <!-- Right: join panel (online-only). First in the DOM so it stays on top on phones -->
+    {#if safeLink && joinDetails}
+      <div class="bmlt-join-panel min-w-0 p-4 pb-0 sm:order-last sm:flex-1 sm:pb-4">
+        <a
+          href={safeLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="bmlt-btn-primary flex items-center justify-center gap-3 rounded-lg bg-blue-600 px-4 py-5 text-2xl font-medium text-white transition-all hover:brightness-90"
+        >
+          <Icon name="video" class="h-7 w-7" />
+          {getConferenceProvider(safeLink) ?? $t.joinMeeting}
+        </a>
+        <ul class="bmlt-card mt-4 list-none divide-y divide-gray-100 rounded-lg border border-gray-200">
+          {#if joinDetails.meetingId}
+            {@render joinRow('meetingId', formatMeetingId(joinDetails.meetingId), joinDetails.meetingId)}
+          {/if}
+          {#if joinDetails.passcode}
+            {@render joinRow('passcode', joinDetails.passcode, joinDetails.passcode)}
+          {/if}
+          {#if joinDetails.info}
+            <li class="px-4 py-4 text-base break-words whitespace-pre-line text-gray-700">{joinDetails.info}</li>
+          {/if}
+          {@render joinRow('link', safeLink.replace(/^https?:\/\//, ''), safeLink)}
+        </ul>
+        {@render copyStatus()}
+      </div>
+    {/if}
+
     <!-- Left: scrollable info panel -->
-    <div class="overflow-y-auto py-4 {showMap ? 'shrink-0 sm:w-[40%] sm:border-e sm:border-gray-200' : 'mx-auto w-full max-w-lg'}">
+    <div class="overflow-y-auto py-4 {twoColumns ? 'shrink-0 sm:w-[40%] sm:border-e sm:border-gray-200' : 'mx-auto w-full max-w-lg'}">
       <!-- Get Directions (in-person) -->
       {#if meeting.isInPerson && meeting.formattedAddress}
         <a
@@ -258,36 +328,23 @@
           </div>
         {/if}
 
-        <!-- Online meeting row -->
-        {#if meeting.isVirtual && (meeting.virtual_meeting_link || meeting.virtual_meeting_additional_info)}
+        <!-- Online meeting row (online-only meetings with a link use the join panel instead) -->
+        {#if !joinDetails && meeting.isVirtual && (meeting.virtual_meeting_link || meeting.virtual_meeting_additional_info)}
           <div class="px-4 py-4">
-            {#if meeting.virtual_meeting_link}
-              {@const safeLink = normalizeVirtualLink(meeting.virtual_meeting_link)}
-              {#if safeLink}
-                <div class="flex w-full gap-2">
-                  <a
-                    href={safeLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="bmlt-btn-primary flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-base font-medium text-white transition-all hover:brightness-90"
-                  >
-                    <Icon name="video" class="h-4 w-4" />
-                    {getConferenceProvider(safeLink) ?? $t.joinMeeting}
-                  </a>
-                  {#if canCopyLink}
-                    <button
-                      type="button"
-                      onclick={() => copyLink(safeLink)}
-                      aria-label={linkCopied ? $t.linkCopied : $t.copyLink}
-                      title={linkCopied ? $t.linkCopied : $t.copyLink}
-                      class="bmlt-btn-secondary flex shrink-0 items-center justify-center rounded-lg border px-3 py-2.5 transition-colors"
-                    >
-                      <Icon name={linkCopied ? 'check' : 'copy'} class="h-5 w-5" />
-                    </button>
-                  {/if}
-                </div>
-                <span class="sr-only" role="status">{linkCopied ? $t.linkCopied : ''}</span>
-              {/if}
+            {#if safeLink}
+              <div class="flex w-full gap-2">
+                <a
+                  href={safeLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="bmlt-btn-primary flex min-w-0 flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-base font-medium text-white transition-all hover:brightness-90"
+                >
+                  <Icon name="video" class="h-4 w-4" />
+                  {getConferenceProvider(safeLink) ?? $t.joinMeeting}
+                </a>
+                {@render copyButton('link', safeLink)}
+              </div>
+              {@render copyStatus()}
             {/if}
             {#if meeting.virtual_meeting_additional_info}
               <p class="mt-1.5 text-sm text-gray-600">{meeting.virtual_meeting_additional_info}</p>

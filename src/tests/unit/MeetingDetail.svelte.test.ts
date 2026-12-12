@@ -209,7 +209,7 @@ describe('MeetingDetail — directions', () => {
 describe('MeetingDetail — virtual meeting', () => {
   test('shows join link with provider name', () => {
     render(MeetingDetail, {
-      props: { meeting: makeMeeting({ venue_type: 2, isInPerson: false, isVirtual: true, latitude: 0, longitude: 0, virtual_meeting_link: 'https://zoom.us/j/123456' }) }
+      props: { meeting: makeMeeting({ venue_type: 2, isInPerson: false, isVirtual: true, latitude: 0, longitude: 0, virtual_meeting_link: 'https://zoom.us/j/987654' }) }
     });
     expect(screen.getByText('Zoom')).toBeInTheDocument();
   });
@@ -219,11 +219,11 @@ describe('MeetingDetail — virtual meeting', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     try {
       render(MeetingDetail, {
-        props: { meeting: makeMeeting({ venue_type: 2, isInPerson: false, isVirtual: true, latitude: 0, longitude: 0, virtual_meeting_link: 'https://zoom.us/j/123456' }) }
+        props: { meeting: makeMeeting({ venue_type: 2, isInPerson: false, isVirtual: true, latitude: 0, longitude: 0, virtual_meeting_link: 'https://zoom.us/j/987654' }) }
       });
       const btn = screen.getByRole('button', { name: 'Copy link' });
       await fireEvent.click(btn);
-      expect(writeText).toHaveBeenCalledWith('https://zoom.us/j/123456');
+      expect(writeText).toHaveBeenCalledWith('https://zoom.us/j/987654');
       await waitFor(() => expect(screen.getByRole('button', { name: 'Link copied' })).toBeInTheDocument());
       expect(screen.getByRole('status')).toHaveTextContent('Link copied');
     } finally {
@@ -234,7 +234,7 @@ describe('MeetingDetail — virtual meeting', () => {
   test('copy-link button is hidden when the Clipboard API is unavailable', () => {
     Reflect.deleteProperty(navigator, 'clipboard');
     render(MeetingDetail, {
-      props: { meeting: makeMeeting({ venue_type: 2, isInPerson: false, isVirtual: true, latitude: 0, longitude: 0, virtual_meeting_link: 'https://zoom.us/j/123456' }) }
+      props: { meeting: makeMeeting({ venue_type: 2, isInPerson: false, isVirtual: true, latitude: 0, longitude: 0, virtual_meeting_link: 'https://zoom.us/j/987654' }) }
     });
     expect(screen.queryByRole('button', { name: 'Copy link' })).not.toBeInTheDocument();
   });
@@ -244,7 +244,7 @@ describe('MeetingDetail — virtual meeting', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     try {
       render(MeetingDetail, {
-        props: { meeting: makeMeeting({ venue_type: 2, isInPerson: false, isVirtual: true, latitude: 0, longitude: 0, virtual_meeting_link: 'https://zoom.us/j/123456' }) }
+        props: { meeting: makeMeeting({ venue_type: 2, isInPerson: false, isVirtual: true, latitude: 0, longitude: 0, virtual_meeting_link: 'https://zoom.us/j/987654' }) }
       });
       await fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
       expect(writeText).toHaveBeenCalled();
@@ -263,21 +263,80 @@ describe('MeetingDetail — virtual meeting', () => {
     expect(screen.getByText('Join Meeting')).toBeInTheDocument();
   });
 
-  test('shows virtual meeting additional info', () => {
-    render(MeetingDetail, {
+  test('hybrid meetings keep the join button and the raw additional info in the info card', () => {
+    const { container } = render(MeetingDetail, {
       props: {
-        meeting: makeMeeting({
-          venue_type: 2,
-          isInPerson: false,
-          isVirtual: true,
-          latitude: 0,
-          longitude: 0,
-          virtual_meeting_link: 'https://zoom.us/j/123',
-          virtual_meeting_additional_info: 'Password: 1234'
-        })
+        meeting: makeMeeting({ venue_type: 3, isInPerson: true, isVirtual: true, virtual_meeting_link: 'https://zoom.us/j/12345678901', virtual_meeting_additional_info: 'Passcode: 987654' })
       }
     });
-    expect(screen.getByText('Password: 1234')).toBeInTheDocument();
+    expect(container.querySelector('.bmlt-join-panel')).not.toBeInTheDocument();
+    expect(screen.getByText('Zoom')).toBeInTheDocument();
+    expect(screen.getByText('Passcode: 987654')).toBeInTheDocument();
+    expect(screen.queryByText('Meeting ID')).not.toBeInTheDocument();
+  });
+
+  test('online-only meetings without a usable link keep the additional info in the info card', () => {
+    const { container } = render(MeetingDetail, {
+      props: { meeting: makeMeeting({ venue_type: 2, isInPerson: false, isVirtual: true, latitude: 0, longitude: 0, virtual_meeting_link: '', virtual_meeting_additional_info: 'Passcode: 987654' }) }
+    });
+    expect(container.querySelector('.bmlt-join-panel')).not.toBeInTheDocument();
+    expect(screen.getByText('Passcode: 987654')).toBeInTheDocument();
+  });
+});
+
+describe('MeetingDetail — join panel (online-only)', () => {
+  const online = (overrides: Partial<ProcessedMeeting> = {}) =>
+    makeMeeting({
+      venue_type: 2,
+      isInPerson: false,
+      isVirtual: true,
+      virtual_meeting_link: 'https://zoom.us/j/12345678901',
+      virtual_meeting_additional_info: 'Passcode: 987654',
+      ...overrides
+    });
+
+  test('shows one join button, the meeting ID, the passcode, and the link', () => {
+    const { container } = render(MeetingDetail, { props: { meeting: online() } });
+    const panel = container.querySelector('.bmlt-join-panel');
+    expect(panel).toContainElement(screen.getByRole('link', { name: 'Zoom' }));
+    expect(panel).toContainElement(screen.getByText('123 4567 8901'));
+    expect(panel).toContainElement(screen.getByText('987654'));
+    expect(panel).toContainElement(screen.getByText('zoom.us/j/12345678901'));
+    expect(screen.queryByText('Passcode: 987654')).not.toBeInTheDocument();
+  });
+
+  test('comes before the info card so it stays on top on phones', () => {
+    const { container } = render(MeetingDetail, { props: { meeting: online() } });
+    const panel = container.querySelector('.bmlt-join-panel')!;
+    expect(panel.compareDocumentPosition(screen.getByText('Meeting Information')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('shows additional info whole when it is not recognized', () => {
+    render(MeetingDetail, { props: { meeting: online({ virtual_meeting_link: 'https://t.me/example', virtual_meeting_additional_info: 'Link on Telegram' }) } });
+    expect(screen.getByText('Link on Telegram')).toBeInTheDocument();
+    expect(screen.queryByText('Meeting ID')).not.toBeInTheDocument();
+    expect(screen.queryByText('Passcode')).not.toBeInTheDocument();
+  });
+
+  test('each row copies its own value, the ID as bare digits', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    try {
+      render(MeetingDetail, { props: { meeting: online() } });
+      await fireEvent.click(screen.getByRole('button', { name: 'Copy: Meeting ID' }));
+      expect(writeText).toHaveBeenLastCalledWith('12345678901');
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copied: Meeting ID'));
+
+      await fireEvent.click(screen.getByRole('button', { name: 'Copy: Passcode' }));
+      expect(writeText).toHaveBeenLastCalledWith('987654');
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Copied: Passcode' })).toBeInTheDocument());
+      expect(screen.getByRole('button', { name: 'Copy: Meeting ID' })).toBeInTheDocument();
+
+      await fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+      expect(writeText).toHaveBeenLastCalledWith('https://zoom.us/j/12345678901');
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard');
+    }
   });
 });
 

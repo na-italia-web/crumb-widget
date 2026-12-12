@@ -554,7 +554,8 @@ describe('meeting detail', () => {
         virtual_meeting_additional_info: 'Password: 1234'
       })
     );
-    expect(screen.getByText('Password: 1234')).toBeInTheDocument();
+    expect(screen.getByText('Passcode')).toBeInTheDocument();
+    expect(screen.getByText('1234')).toBeInTheDocument();
   });
 
   test('shows comments/notes when present', async () => {
